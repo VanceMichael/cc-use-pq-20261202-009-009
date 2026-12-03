@@ -4,7 +4,7 @@ import { DeskError, rule, timeLimit } from './model.js';
 import { id, integer, readInput } from './input.js';
 import { installation, readDocument } from './settings.js';
 import { Store } from './store.js';
-import { verifyPackage, proof } from './transfer.js';
+import { verifyPackage, proof, transferLedger } from './transfer.js';
 import { custodyManifest, publicationCheck } from './manifest.js';
 
 interface Entry {
@@ -87,6 +87,7 @@ function help(args: string[]) {
     'handoff EDITOR DECISION              查看入选稿件的交接进度',
     'proof RECEIVER DEPOSIT               导出历史入藏凭单',
     'manifest LIBRARY FROM TO             输出馆藏对账记录',
+    'transfers ACTOR                      查看馆际移交台账（编辑看全量，馆方看本馆）',
   ].join('\n'));
 }
 
@@ -110,6 +111,9 @@ function queries(store: Store, verb: string, args: string[]) {
       count(args, 3);
       return custodyManifest(store.snapshot(), by, number(args[1], 'from', timeLimit),
         number(args[2], 'to', timeLimit + 1));
+    case 'transfers':
+      count(args, 1);
+      return transferLedger(store.snapshot(), by);
     default:
       throw new DeskError('unknown-command', '未知命令，请用 help 查询', 400);
   }
@@ -135,7 +139,7 @@ export function run(args: string[]) {
     finally { store.close(); }
     return 0;
   }
-  rule(['replay', 'compare', 'handoff', 'proof', 'manifest'].includes(verb),
+  rule(['replay', 'compare', 'handoff', 'proof', 'manifest', 'transfers'].includes(verb),
     'unknown-command', '未知命令，请用 help 查询', 400);
   const store = localStore();
   try { output(queries(store, verb, values)); }

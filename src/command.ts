@@ -10,7 +10,8 @@ import { accept, offer } from './deposits.js';
 
 import { raiseConcern, concludeConcern } from './incidents.js';
 import { applyAllocation } from './allocation.js';
-import { acknowledgeRecall } from './transfer.js';
+import { acknowledgeRecall, acknowledgeTransferStop, transferOut, transferReceive,
+  transferReclaim, transferReturn } from './transfer.js';
 
 export interface Command {
   action: string;
@@ -42,6 +43,37 @@ type Handler = (state: Desk, actor: string, data: Inputs, secret: string) => unk
 const actions: Record<string, Handler> = {
   submit, withdraw, fillPanel, cast, recuse, freeze, announce,
   registerGrant, revokeGrant, offer, accept, acknowledgeRecall, applyAllocation, raiseConcern, concludeConcern, acknowledge: readInbox,
+  // 馆际移交办理：交出 / 收件成功 / 退回 / 收回 / 停用确认，均可凭新操作编号重复办理。
+  transferOut,
+  handover: transferOut,
+  handoverOut: transferOut,
+  declareHandover: transferOut,
+  declareTransfer: transferOut,
+  startTransfer: transferOut,
+  transfer: transferOut,
+  transferReceive,
+  receiveTransfer: transferReceive,
+  receiveHandover: transferReceive,
+  acceptHandover: transferReceive,
+  acceptTransfer: transferReceive,
+  transferAccept: transferReceive,
+  receive: transferReceive,
+  confirmTransfer: transferReceive,
+  transferReturn,
+  returnTransfer: transferReturn,
+  returnHandover: transferReturn,
+  registerTransferReturn: transferReturn,
+  registerReturn: transferReturn,
+  transferReject: transferReturn,
+  transferReclaim,
+  reclaimTransfer: transferReclaim,
+  reclaimHandover: transferReclaim,
+  takeBackTransfer: transferReclaim,
+  takeBack: transferReclaim,
+  reclaim: transferReclaim,
+  acknowledgeTransferStop,
+  acknowledgeTransferRecall: acknowledgeTransferStop,
+  confirmTransferRecall: acknowledgeTransferStop,
   tick(state, by, data) {
     actor(state, by, 'editor');
     restrict(data, [], 'tick');

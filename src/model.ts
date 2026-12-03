@@ -121,11 +121,67 @@ export interface Deposit {
   storage: string;
   checksum: string;
   grantIds: string[];
-  status: 'offered' | 'accepted' | 'blocked' | 'recalled';
+  status: 'offered' | 'accepted' | 'blocked' | 'recalled' | 'transferred';
   offeredAt: number;
   acceptedAt?: number;
   changedAt: number;
   reason?: string;
+  /** 该入藏记录因哪笔移交办理而被新馆的同范围记录接替 */
+  transfer?: string;
+  /** 移交接收时新生成的保管记录所对应的原签收记录 */
+  originDeposit?: string;
+  /** 移交配对成功后接替本记录的新馆入藏编号 */
+  supersededBy?: string;
+}
+
+export type TransferStatus = 'in-transit' | 'received' | 'returned' | 'reclaimed';
+export type TransferIssue = 'missing' | 'mismatch' | 'other';
+
+/** 移交单指定的一份材料及其原签收摘要 */
+export interface TransferMaterial {
+  deposit: string;
+  decision: string;
+  work: string;
+  version: number;
+  checksum: string;
+  acceptedAt: number;
+  receiptDigest: string;
+  grantIds: string[];
+}
+
+export interface TransferReceipt {
+  digest: string;
+  [key: string]: unknown;
+}
+
+export interface Transfer {
+  id: string;
+  /** 原馆：凭当前有效签收记录声明交出的馆 */
+  source: string;
+  /** 目标馆：核对材料与原签收摘要后决定接收或退回的馆 */
+  target: string;
+  status: TransferStatus;
+  material: TransferMaterial;
+  /** 目标馆实际接手用途与地区；缺省表示按规程全部需求范围复核 */
+  scope: Requirement | null;
+  note?: string;
+  issue?: TransferIssue;
+  reason?: string;
+  observedChecksum?: string;
+  createdAt: number;
+  changedAt: number;
+  receivedAt?: number;
+  returnedAt?: number;
+  reclaimedAt?: number;
+  /** 收回时原馆是否仍具备合法开放条件（回收本身不恢复开放） */
+  canOpenAtReclaim?: boolean;
+  /** 配对成功后在目标馆生成的当前保管入藏记录 */
+  targetDepositId?: string;
+  receipts: {
+    received?: TransferReceipt;
+    returned?: TransferReceipt;
+    reclaimed?: TransferReceipt;
+  };
 }
 
 export interface Announcement {
@@ -166,6 +222,7 @@ export interface Desk {
   grants: Grant[];
   decisions: Decision[];
   deposits: Deposit[];
+  transfers: Transfer[];
   announcements: Announcement[];
   events: Event[];
   inbox: InboxItem[];
@@ -194,7 +251,7 @@ export function startDesk(policy: Policy): Desk {
   return {
     policy, revision: 0, now: 0, serial: 0,
     works: [], concerns: [], panels: [], ballots: [], grants: [], decisions: [], deposits: [],
-    announcements: [], events: [], inbox: [],
+    transfers: [], announcements: [], events: [], inbox: [],
   };
 }
 

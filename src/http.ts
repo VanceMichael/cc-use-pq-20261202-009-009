@@ -11,7 +11,7 @@ import { compareUse } from './authorizations.js';
 import { previewAllocation } from './allocation.js';
 import { custodyManifest, publicationCheck } from './manifest.js';
 import { panelAudit, workload, rightsAudit } from './audit.js';
-import { custodyView, proof, verifyPackage } from './transfer.js';
+import { custodyView, proof, transferLedger, transferView, verifyPackage } from './transfer.js';
 
 function send(response: ServerResponse, status: number, value: unknown) {
   const body = JSON.stringify(value);
@@ -87,7 +87,8 @@ function range(query: URLSearchParams, end: number) {
 
 const endpoints: Record<string,number[]> = {
   reviews: [1,2], works: [2,3], editors: [2], decisions: [1,2,3],
-  deposits: [1,2,3], inbox: [1], announcements: [2],
+  deposits: [1,2,3], transfers: [1,2], transfer: [1,2], handovers: [1,2], handover: [1,2],
+  inbox: [1], announcements: [2],
 };
 
 async function handle(store: Store, request: IncomingMessage, response: ServerResponse) {
@@ -193,6 +194,11 @@ async function handle(store: Store, request: IncomingMessage, response: ServerRe
         param(search,'after',state.revision,0,Number.MAX_SAFE_INTEGER)));
       return;
     }
+    if (name === 'transfers') {
+      parameters(search);
+      send(response, 200, transferLedger(state, by));
+      return;
+    }
     parameters(search);
     if(name==='decision-check') { send(response,200,decisionDiagnostics(state,by));return; }
     if (name === 'queue') { send(response,200,editorQueue(state,by));return; }
@@ -219,6 +225,12 @@ async function handle(store: Store, request: IncomingMessage, response: ServerRe
     if (!name) { send(response,200,libraryView(state,by));return; }
     if (!action) { send(response,200,custodyView(state,by,id(name,'deposit')));return; }
     if (action === 'proof') { send(response,200,proof(state,by,id(name,'deposit')));return; }
+  }
+  if (resource === 'transfers' || resource === 'transfer' ||
+      resource === 'handovers' || resource === 'handover') {
+    parameters(search);
+    if (!name) { send(response, 200, transferLedger(state, by)); return; }
+    if (!action) { send(response, 200, transferView(state, by, id(name, 'transfer'))); return; }
   }
   if (resource === 'inbox') {
     parameters(search,['after','limit','unread']);
